@@ -45,8 +45,8 @@ from scipy import stats
 from xgboost import XGBClassifier
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from reproduce_mole_original import (SF3, SPLIT_TSV, get_split, load_block,  # noqa: E402
-                                     load_labels, metrics)
+from reproduce_mole_original import (SF3, SPLIT_TSV, device_kwargs, get_split,  # noqa: E402
+                                     load_block, load_labels, metrics)
 
 SPACE = {"n_estimators": [30, 100, 300, 500, 1000], "max_depth": [5, 10, 50, 100],
          "eta": [0.3, 0.1, 0.05, 1], "subsample": [0.3, 0.5, 0.8, 1.0]}
@@ -104,7 +104,8 @@ def fit_one(data, cfg: dict, seed: int, device: str, nthread: int,
     X_tr, y_tr, _ = data["train"]
     model = XGBClassifier(n_estimators=cfg["n_estimators"], max_depth=cfg["max_depth"],
                           learning_rate=cfg["eta"], subsample=cfg["subsample"],
-                          objective="binary:logistic", tree_method=tree_method, device=device,
+                          objective="binary:logistic", tree_method=tree_method,
+                          **device_kwargs(device),
                           base_score=0.5, random_state=seed, n_jobs=nthread)
     model.fit(X_tr, y_tr)
     out = {}

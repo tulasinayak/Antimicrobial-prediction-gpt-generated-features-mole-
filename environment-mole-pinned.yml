@@ -1,0 +1,49 @@
+# MolE's own pinned environment, for the runs that have to match their published numbers
+# exactly. The four pins are taken verbatim from environment.yaml in
+# rolayoalarcon/mole_antimicrobial_potential, the repository named in their paper's Code
+# availability statement.
+#
+# Why this exists. Our default environment is Python 3.13 with xgboost 3.2.0, where
+# tree_method="auto" resolves to `hist`. Theirs is xgboost 1.6.2, where `auto` resolves to
+# `exact` at this data size. That difference alone is worth 0.0147 on their published
+# configuration, 0.7802 under `exact` against 0.7655 under `hist`. Running here removes
+# both the tree method and the library versions as explanations for any remaining gap.
+#
+# Create it, from conda-forge only so no extra channel terms are involved:
+#
+#     conda create -y -n mole_pinned -c conda-forge --override-channels python=3.8
+#     conda run -n mole_pinned pip install xgboost==1.6.2 scikit-learn==1.0.2 \
+#         pandas==2.0.3 openpyxl
+#
+# or from this file:
+#
+#     conda env create -f environment-mole-pinned.yml
+#
+# Then call the interpreter directly rather than through `conda run`, which cannot pass
+# multi-line arguments:
+#
+#     "$(conda info --base)/envs/mole_pinned/python.exe" -I scripts/run_mole_protocol_search.py \
+#         --their_draws --tree_method exact --device cpu --output_dir results/...
+#
+# xgboost 1.6.2 has no `device` parameter, so scripts/reproduce_mole_original.py drops it
+# below xgboost 2.0 and refuses --device cuda with a message rather than silently
+# forwarding an unknown parameter to the booster.
+#
+# openpyxl is not in their environment.yaml. It is needed only to read the SF3 label
+# workbook, which their pipeline reads from a different file, and it touches no modelling.
+#
+# Resolved transitive versions when this was built (2026-11-16, win-64):
+#   python 3.8.20, xgboost 1.6.2, scikit-learn 1.0.2, pandas 2.0.3,
+#   numpy 1.24.4, scipy 1.10.1
+
+name: mole_pinned
+channels:
+  - conda-forge
+dependencies:
+  - python=3.8
+  - pip
+  - pip:
+      - xgboost==1.6.2
+      - scikit-learn==1.0.2
+      - pandas==2.0.3
+      - openpyxl

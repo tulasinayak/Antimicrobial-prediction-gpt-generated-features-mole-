@@ -52,6 +52,25 @@ GPT_DIR = "data/gpt_generation_without_guidance"
 SPLIT_TSV = f"{RAW}/maier_scaffold_split.tsv"
 SF3 = f"{RAW}/screen_results_info_SF3.xlsx"
 
+XGB_MAJOR = int(xgboost.__version__.split(".")[0])
+
+
+def device_kwargs(device: str) -> dict:
+    """`device` is an xgboost 2.0 parameter. MolE pinned 1.6.2, which has no such keyword
+    and would forward it to the booster as an unrecognised one, so drop it there.
+
+    Nothing is lost: 1.6.2 has no GPU support through this parameter at all, and the runs
+    that need it are CPU-only `exact` runs anyway.
+    """
+    if XGB_MAJOR >= 2:
+        return {"device": device}
+    if device != "cpu":
+        raise SystemExit(f"xgboost {xgboost.__version__} has no 'device' parameter, so "
+                         f"--device {device} cannot be honoured. Use --device cpu, or run "
+                         "in an environment with xgboost >= 2.")
+    return {}
+
+
 # MolE's selected configuration (model_3 in their strain_performance.tsv.gz).
 MOLE_BEST = {"n_estimators": 1000, "max_depth": 100, "eta": 0.1, "subsample": 1.0,
              "objective": "binary:logistic"}
@@ -161,7 +180,8 @@ def main() -> int:
           f"xgboost {xgboost.__version__}, tree_method={args.tree_method}", flush=True)
 
     model = XGBClassifier(**MOLE_BEST, tree_method=args.tree_method, base_score=0.5,
-                          device=args.device, random_state=args.seed, n_jobs=args.nthread)
+                          **device_kwargs(args.device),
+                          random_state=args.seed, n_jobs=args.nthread)
     started = time.time()
     model.fit(X_tr, y_tr)
     minutes = (time.time() - started) / 60
