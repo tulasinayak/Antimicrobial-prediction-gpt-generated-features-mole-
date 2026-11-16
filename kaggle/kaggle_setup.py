@@ -2,8 +2,9 @@
 
 A notebook uses it like this, before the bundle has been copied anywhere:
 
-    import glob, sys
-    sys.path[:0] = [p for p in glob.glob("/kaggle/input/*/gpt_mole")]
+    import glob, os, sys
+    sys.path[:0] = [os.path.dirname(h) for h in
+                    glob.glob("/kaggle/input/**/kaggle_setup.py", recursive=True)]
     import kaggle_setup
     WORK = kaggle_setup.prepare(needs_rows=["mole_plus_gpt-4o"])   # or needs_rows=None
 
