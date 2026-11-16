@@ -1,0 +1,7 @@
+row,test,gpt_gain,spec_share_of_gpt,est_share_of_gpt,top_gpt_feature,top_gpt_rank,top_is_speculative
+GPT-5.1,0.6434,20.96280335144997,48.15598251111703,0.0,gpt_chelation_potential_index,1,True
+GPT-4.1,0.7219,14.067152836259549,0.01864749258795465,0.0,gpt_num_brenk_alerts,1,False
+GPT-5.2,0.7579,10.417551620025767,80.55675985213276,79.81902898662823,gpt_enzyme_active_site_mimicry_score_est,3,True
+GPT-4.1-mini,0.7684,3.1745445024818304,0.0,0.0,gpt_molecular_weight,7,False
+GPT-4o,0.7626,2.1337448292240007,0.0,0.0,gpt_molecular_weight,9,False
+GPT-4o-mini,0.7808,1.352740648395699,10.381896954645283,0.0,gpt_num_bonds,29,False

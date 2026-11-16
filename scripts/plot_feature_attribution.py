@@ -140,23 +140,28 @@ def fig_gain_share(frames, s, out_dir):
     return stem
 
 
-def fig_gain_vs_score(s, out_dir):
-    g = s[~s.row.isin(BASELINES)]
+def fig_gain_vs_score(s, out_dir, scores):
+    g = s[~s.row.isin(BASELINES)].sort_values("gpt_gain_share_pct").reset_index(drop=True)
     fig, ax = plt.subplots(figsize=(7.6, 5.4), constrained_layout=True)
-    ax.scatter(g.gpt_gain_share_pct, g.test_pooled, s=130, c=[BLOCK_COLOUR["gpt"]],
-               zorder=3, edgecolor="white", linewidth=1.3)
-    for r in g.itertuples():
-        ax.annotate(f"{r.short}\n{r.gpt_in_top10} in top 10",
-                    (r.gpt_gain_share_pct, r.test_pooled), textcoords="offset points",
-                    xytext=(10, -4), fontsize=9, va="center")
+    # Baselines come from the score table, which has them even though they have no GPT
+    # block and so no importance file.
     for name, colour, style in [("MolE", "#3b6ea5", "--"),
                                 ("RDKit descriptors", "#6a9955", ":")]:
-        b = s[s.row == name]
-        if len(b):
-            v = float(b.test_pooled.iloc[0])
-            ax.axhline(v, color=colour, lw=1.3, ls=style, zorder=1)
-            ax.text(ax.get_xlim()[0], v, f" {SHORT[name]} = {v:.4f}", va="bottom",
-                    ha="left", fontsize=8.5, color=colour)
+        if name in scores.index:
+            v = float(scores.loc[name, "test_pooled"])
+            ax.axhline(v, color=colour, lw=1.4, ls=style, zorder=1)
+            ax.text(0.985, v, f"{SHORT[name]} = {v:.4f} ",
+                    transform=ax.get_yaxis_transform(),
+                    va="bottom", ha="right", fontsize=9, color=colour)
+    ax.scatter(g.gpt_gain_share_pct, g.test_pooled, s=130, c=[BLOCK_COLOUR["gpt"]],
+               zorder=3, edgecolor="white", linewidth=1.3)
+    # Points cluster at the low end, so alternate the label side to stop them colliding.
+    for i, r in enumerate(g.itertuples()):
+        dx, ha = (11, "left") if i % 2 == 0 else (-11, "right")
+        ax.annotate(f"{r.short}\n{r.gpt_in_top10} in top 10",
+                    (r.gpt_gain_share_pct, r.test_pooled), textcoords="offset points",
+                    xytext=(dx, 0), fontsize=9, va="center", ha=ha)
+    ax.margins(x=0.22)
     if len(g) >= 3:
         from scipy import stats as st
         rho = st.spearmanr(g.gpt_gain_share_pct, g.test_pooled)
@@ -248,7 +253,7 @@ def main() -> int:
             print(f"  baseline {SHORT[name]:14} test {b.test_pooled:.4f}")
 
     for stem in (fig_gain_share(frames, s, args.out_dir),
-                 fig_gain_vs_score(s, args.out_dir),
+                 fig_gain_vs_score(s, args.out_dir, scores),
                  fig_top_features(frames, r, args.top_k, args.out_dir)):
         print(f"wrote {stem}.png / .pdf")
     return 0
