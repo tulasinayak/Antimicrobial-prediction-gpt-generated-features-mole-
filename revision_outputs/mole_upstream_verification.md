@@ -179,3 +179,45 @@ Note also that model_4 reaches 0.78 with **30 trees at depth 50 and eta 0.05** â
 like the 1000-tree depth-100 winner. Two very different regions of the grid reach the same
 test score, which is what you expect when a 120-compound test set is noise-dominated rather
 than tracking a real optimum.
+
+## 11. The library versions make no difference; only the tree method does
+
+We had listed the library versions as an unmeasured deviation: they pin Python 3.8,
+xgboost 1.6.2, scikit-learn 1.0.2 and pandas 2.0.3 (`environment.yaml`), while our default
+environment is Python 3.13, xgboost 3.2.0, scikit-learn 1.8.0 and pandas 3.0.2.
+
+That deviation is now measured, and it is **zero**.
+
+`environment-mole-pinned.yml` rebuilds their four pins exactly (resolving to numpy 1.24.4
+and scipy 1.10.1). Running their published configuration there, under `tree_method="exact"`
+on CPU:
+
+| | Validation | Test |
+|---|---|---|
+| Published (their paper) | 0.7009655554 | 0.7797609717 |
+| Pinned, xgboost 1.6.2 | 0.7020811721 | 0.7802476928 |
+| Ours, xgboost 3.2.0 | 0.7020811721 | 0.7802476928 |
+
+Not merely close. **All 4800 predicted probabilities on the test split are bit-identical
+between the two environments**: maximum absolute difference 0.000e+00, 4800 of 4800 pairs
+exactly equal. The two summary values differ in the last bit of the test PR-AUC
+(...958254 against ...958255), which is floating-point summation order inside
+`sklearn.metrics.auc` on different numpy versions, not a difference in the model.
+
+Three consequences.
+
+1. **The version deviation is removed from the list**, by measurement rather than argument.
+   The remaining difference between our 0.7802 and their published 0.7798 is +0.000487,
+   which is not explained by versions and is most likely their own unrecorded seed.
+
+2. **The expensive `exact` runs do not need the pinned environment.** They can run under
+   our normal Python, which matters because Kaggle cannot easily be given Python 3.8.
+   The pinned environment stays in the repository as the evidence for this section, not as
+   a dependency of any result.
+
+3. **It is not even faster to use theirs.** The same fit took 32.2 minutes under 1.6.2 and
+   29.0 minutes under 3.2.0 on the same machine.
+
+So of the four deviations we listed, three are now closed: determinism (their own data),
+sampling with replacement (their own data), and library versions (this section). The only
+one that moves a number is the tree method, `exact` against `hist`, worth 0.0147.

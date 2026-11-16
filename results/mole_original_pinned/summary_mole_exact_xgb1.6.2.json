@@ -1,0 +1,31 @@
+{
+  "features": [
+    "mole"
+  ],
+  "n_features": 1040,
+  "xgboost": "1.6.2",
+  "tree_method": "exact",
+  "device": "cpu",
+  "params": {
+    "n_estimators": 1000,
+    "max_depth": 100,
+    "eta": 0.1,
+    "subsample": 1.0,
+    "objective": "binary:logistic"
+  },
+  "fit_minutes": 32.180576451619466,
+  "published_mole_only": {
+    "validation_prauc": 0.7009655554019908,
+    "test_prauc": 0.7797609717204966
+  },
+  "valid": {
+    "prauc_trapz": 0.7020811721240533,
+    "average_precision": 0.7022254396776145,
+    "roc_auc": 0.8545229711602951
+  },
+  "test": {
+    "prauc_trapz": 0.7802476927958254,
+    "average_precision": 0.7803500330744451,
+    "roc_auc": 0.9085640881283112
+  }
+}
