@@ -29,6 +29,10 @@ SCRIPTS = [
     "scripts/run_mole_method.py",
     "scripts/run_mole_protocol_search.py",
     "scripts/flatten_guided.py",
+    "kaggle/mole_protocol_standalone.py",
+    "kaggle/kaggle_setup.py",
+    "scripts/run_fixed_config.py",
+    "scripts/run_scaffold_cv.py",
 ]
 OUT = "kaggle/gpt_mole_bundle.zip"
 TOP = "gpt_mole"

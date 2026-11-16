@@ -46,6 +46,11 @@ ROWS = {
     "gpt_only_gpt-5.2": "gpt:gpt-5.2",
     "rdkit_only": "chemdesc",
     "mole_plus_rdkit": "mole,chemdesc",
+    "mole_plus_gpt-4o-mini": "mole,gpt:gpt-4o-mini",
+    "mole_plus_gpt-4.1-mini": "mole,gpt:gpt-4.1-mini",
+    "mole_plus_gpt-4o": "mole,gpt:gpt-4o",
+    "mole_plus_gpt-4.1": "mole,gpt:gpt-4.1",
+    "mole_plus_gpt-5.1": "mole,gpt:gpt-5.1",
 }
 DEFAULT_ROWS = "mole_only,mole_plus_gpt-5.2,gpt_only_gpt-5.2"
 N_CONFIGS, N_FITS = 5, 5

@@ -69,3 +69,9 @@ results/table1_trials_full/
 
 # Built by revision_outputs/scripts/assemble.py
 revision_outputs.zip
+
+# Session-local Claude Code state
+.claude/
+
+# Build artifact: regenerate with `python -I kaggle/build_bundle.py`
+kaggle/gpt_mole_bundle.zip
