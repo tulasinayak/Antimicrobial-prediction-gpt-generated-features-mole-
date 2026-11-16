@@ -1,6 +1,6 @@
 # Kaggle runs
 
-Four self-contained notebooks, one per folder. Each attaches the same dataset and writes
+Six self-contained notebooks, one per folder. Each attaches the same dataset and writes
 its own results folder, so they can be run in any order and in separate sessions.
 
 | Folder | What it does | Tree method | Accelerator | Cost |
@@ -10,10 +10,11 @@ its own results folder, so they can be run in any order and in separate sessions
 | `03_all_methods_published_config` | All nine representations on MolE's hyperparameters | `exact` | none (CPU) | 6-10 h |
 | `04_all_methods_tuning_protocol` | All nine representations under MolE's search, 5 trials | `hist` | GPU | ~5 h |
 | `05_gpt_only_tuning_protocol` | GPT features **alone**, no MolE embedding, under MolE's search | `hist` | GPU | ~75 min |
+| `06_their_draws_exact` | All nine rows on MolE's **own five drawn configurations** | `exact` | none (CPU) | ~130 h, many sessions |
 
 ## Which pairs are comparable
 
-**01 against 03**, and **02, 04 and 05** together. Those share a tree method.
+**01, 03 and 06**, and **02, 04 and 05** together. Those share a tree method.
 
 Folders 01 and 03 use `exact` trees, which XGBoost implements on CPU only, and which is
 what MolE's xgboost 1.6.2 chose at this data size. Folders 02, 04 and 05 use `hist`,
@@ -69,6 +70,19 @@ only way to measure what they contribute by themselves.
 `gpt_only_gpt-5.2` has already been run under this exact protocol and scored test
 0.6362 +/- 0.0145, against MolE's 0.7146. The notebook re-runs it as a check that the other
 five rows can be trusted.
+
+## Why folder 06 exists
+
+Folders 02, 04 and 05 draw their own configurations and run `hist`, so they differ from
+MolE in two ways at once. Folder 06 removes both: it uses the five configurations MolE's
+search actually drew, taken from their committed `strain_performance.tsv.gz`, and runs
+`exact` on CPU. Nothing is left to our sampling luck, and every representation is judged on
+the configurations they used.
+
+It is the most faithful run in the set and by far the most expensive, about 130 CPU-hours.
+No row except `rdkit_only` fits in one 12-hour session, so its notebook takes a `CONFIGS`
+list and is meant to be run several times per row. On a cluster the same work is about 374
+core-hours, roughly 6 hours on 64 cores.
 
 ## Reading small differences
 

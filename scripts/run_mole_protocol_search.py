@@ -129,6 +129,9 @@ def run(args) -> None:
     labels = load_labels(SF3)
     split = pd.read_csv(SPLIT_TSV, sep="\t", index_col="prestwick_ID")["split"]
     trials = [int(t) for t in args.trials.split(",")]
+    # Running a subset of the configurations lets one session finish inside a wall-clock
+    # limit and save its output, instead of being killed partway with nothing written.
+    only_configs = ({int(c) for c in args.configs.split(",")} if args.configs else None)
 
     for row in args.rows.split(","):
         blocks = ROWS[row].split(",")
@@ -137,6 +140,8 @@ def run(args) -> None:
         cache: dict[tuple, dict] = {}
         for k in trials:
             for i, cfg in enumerate(configs_for(k, args.their_draws)):
+                if only_configs is not None and i not in only_configs:
+                    continue
                 if args.smoke:
                     cfg = {**cfg, "n_estimators": 10, "max_depth": min(cfg["max_depth"], 5)}
                 deterministic = cfg["subsample"] == 1.0
@@ -175,6 +180,16 @@ def aggregate(args) -> None:
         n_estimators=("n_estimators", "first"), max_depth=("max_depth", "first"),
         eta=("eta", "first"), subsample=("subsample", "first")).reset_index()
     complete = per_cfg[per_cfg.n == N_FITS]
+    # A run split across sessions is aggregated repeatedly while still partial, so say what
+    # is missing rather than printing an empty table with no explanation.
+    for row, g in per_cfg.groupby("row"):
+        done_cfgs = int((g.n == N_FITS).sum())
+        expected = N_CONFIGS * fits.trial.nunique()
+        if done_cfgs < expected:
+            missing = sorted(set(g.loc[g.n < N_FITS, "config"]))
+            print(f"{row}: {done_cfgs}/{expected} configurations complete"
+                  + (f", partial: {missing}" if missing else "") + " (run the rest to aggregate)",
+                  flush=True)
     # Selection: best mean validation PR-AUC among the trial's 5 configurations.
     best = (complete.sort_values(["row", "trial", "val"], ascending=[True, True, False])
             .groupby(["row", "trial"]).head(1)
@@ -216,6 +231,9 @@ def main() -> int:
     ap.add_argument("--tree_method", default="hist", choices=["hist", "exact"],
                     help="MolE's xgboost 1.6.2 selected 'exact' at this data size. CUDA has "
                          "no 'exact' implementation, so --tree_method exact needs --device cpu.")
+    ap.add_argument("--configs", default="",
+                    help="Comma-separated configuration indices (0-4) to run, for splitting a "
+                         "row across sessions with a wall-clock limit. Default: all five.")
     ap.add_argument("--their_draws", action="store_true",
                     help="Use MolE's own five drawn configurations instead of sampling, which "
                          "reproduces their single search trial. Implies one trial.")
