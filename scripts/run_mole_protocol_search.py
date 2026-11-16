@@ -15,9 +15,19 @@ deterministic, so they are fitted once and the result counted for all 5 fits.
 
 Every fit is appended to <out>/fits.csv, so an interrupted run resumes where it stopped.
 
+Two deviations from their setup are selectable rather than fixed:
+
+  --tree_method exact   their xgboost 1.6.2 chose `exact` at this data size; CUDA has no
+                        `exact`, so this needs --device cpu
+  --their_draws         use the five configurations their own search drew, instead of
+                        sampling our own, which removes our sampling luck and reproduces
+                        their single trial
+
 Usage:
     python -I scripts/run_mole_protocol_search.py --device cuda                   # Kaggle GPU
     python -I scripts/run_mole_protocol_search.py --rows mole_only --trials 0 --smoke   # quick CPU test
+    python -I scripts/run_mole_protocol_search.py --their_draws --tree_method exact \
+        --device cpu --output_dir results/mole_their_draws_exact
     python -I scripts/run_mole_protocol_search.py --aggregate_only
 """
 
@@ -62,17 +72,39 @@ DEFAULT_ROWS = "mole_only,mole_plus_gpt-5.2,gpt_only_gpt-5.2"
 N_CONFIGS, N_FITS = 5, 5
 
 
-def configs_for(trial: int) -> list[dict]:
-    """MolE's select_params: independent random.choice per key, drawn with replacement."""
+# The five configurations MolE's own search actually drew, read from their committed
+# data/02.model_training/strain_performance.tsv.gz (model_params column, representation
+# "MolE"). model_0 and model_1 are the same draw, so these five are four distinct
+# configurations: that is what sampling with replacement produced for them. Using these
+# instead of our own draws reproduces their single search trial exactly, with no sampling
+# luck of our own, and judges every representation on the configurations they used.
+THEIR_DRAWS = [
+    {"n_estimators": 1000, "max_depth": 100, "eta": 0.1, "subsample": 0.5},   # model_0
+    {"n_estimators": 1000, "max_depth": 100, "eta": 0.1, "subsample": 0.5},   # model_1
+    {"n_estimators": 500, "max_depth": 50, "eta": 0.3, "subsample": 0.5},     # model_2
+    {"n_estimators": 1000, "max_depth": 100, "eta": 0.1, "subsample": 1.0},   # model_3, published
+    {"n_estimators": 30, "max_depth": 50, "eta": 0.05, "subsample": 0.8},     # model_4
+]
+
+
+def configs_for(trial: int, their_draws: bool = False) -> list[dict]:
+    """MolE's select_params: independent random.choice per key, drawn with replacement.
+
+    With their_draws, return MolE's own five drawn configurations instead, identical in
+    every trial.
+    """
+    if their_draws:
+        return [dict(cfg) for cfg in THEIR_DRAWS]
     rng = random.Random(trial)
     return [{k: rng.choice(v) for k, v in SPACE.items()} for _ in range(N_CONFIGS)]
 
 
-def fit_one(data, cfg: dict, seed: int, device: str, nthread: int) -> dict:
+def fit_one(data, cfg: dict, seed: int, device: str, nthread: int,
+            tree_method: str = "hist") -> dict:
     X_tr, y_tr, _ = data["train"]
     model = XGBClassifier(n_estimators=cfg["n_estimators"], max_depth=cfg["max_depth"],
                           learning_rate=cfg["eta"], subsample=cfg["subsample"],
-                          objective="binary:logistic", tree_method="hist", device=device,
+                          objective="binary:logistic", tree_method=tree_method, device=device,
                           base_score=0.5, random_state=seed, n_jobs=nthread)
     model.fit(X_tr, y_tr)
     out = {}
@@ -89,6 +121,10 @@ def run(args) -> None:
     fits_path = os.path.join(args.output_dir, "fits.csv")
     done = pd.read_csv(fits_path) if os.path.exists(fits_path) else pd.DataFrame()
     have = set(map(tuple, done[["row", "trial", "config", "fit"]].values)) if len(done) else set()
+    # Append rows in the existing file's column order. A fits.csv written before
+    # tree_method was recorded has no such column, and appending a wider row to it would
+    # silently misalign every later field, so resumed runs keep the old shape.
+    existing_cols = list(done.columns) if len(done) else None
 
     labels = load_labels(SF3)
     split = pd.read_csv(SPLIT_TSV, sep="\t", index_col="prestwick_ID")["split"]
@@ -100,7 +136,7 @@ def run(args) -> None:
         data = get_split(features, labels, split)
         cache: dict[tuple, dict] = {}
         for k in trials:
-            for i, cfg in enumerate(configs_for(k)):
+            for i, cfg in enumerate(configs_for(k, args.their_draws)):
                 if args.smoke:
                     cfg = {**cfg, "n_estimators": 10, "max_depth": min(cfg["max_depth"], 5)}
                 deterministic = cfg["subsample"] == 1.0
@@ -113,14 +149,20 @@ def run(args) -> None:
                     else:
                         started = time.time()
                         res = fit_one(data, cfg, seed=1000 * k + 10 * i + f, device=args.device,
-                                      nthread=args.nthread)
+                                      nthread=args.nthread, tree_method=args.tree_method)
                         minutes = (time.time() - started) / 60
                         if deterministic:
                             cache[key] = res
                     rec = {"row": row, "trial": k, "config": i, "fit": f, **cfg,
-                           "deterministic": deterministic, **res, "fit_minutes": round(minutes, 2)}
-                    pd.DataFrame([rec]).to_csv(fits_path, mode="a", index=False,
-                                               header=not os.path.exists(fits_path))
+                           "deterministic": deterministic, **res,
+                           "tree_method": args.tree_method, "fit_minutes": round(minutes, 2)}
+                    frame = pd.DataFrame([rec])
+                    if existing_cols is not None:
+                        frame = frame.reindex(columns=existing_cols)
+                    frame.to_csv(fits_path, mode="a", index=False,
+                                 header=not os.path.exists(fits_path))
+                    if existing_cols is None:
+                        existing_cols = list(frame.columns)
                     have.add((row, k, i, f))
                     print(f"{row} trial {k} config {i} fit {f}: val {res['valid_prauc']:.4f} "
                           f"test {res['test_prauc']:.4f} ({minutes:.1f} min) {cfg}", flush=True)
@@ -171,12 +213,25 @@ def main() -> int:
     ap.add_argument("--rows", default=DEFAULT_ROWS, help=f"Comma-separated, from: {', '.join(ROWS)}")
     ap.add_argument("--trials", default="0,1,2,3,4")
     ap.add_argument("--device", default="cpu", choices=["cpu", "cuda"])
+    ap.add_argument("--tree_method", default="hist", choices=["hist", "exact"],
+                    help="MolE's xgboost 1.6.2 selected 'exact' at this data size. CUDA has "
+                         "no 'exact' implementation, so --tree_method exact needs --device cpu.")
+    ap.add_argument("--their_draws", action="store_true",
+                    help="Use MolE's own five drawn configurations instead of sampling, which "
+                         "reproduces their single search trial. Implies one trial.")
     ap.add_argument("--nthread", type=int, default=os.cpu_count())
     ap.add_argument("--output_dir", default="results/mole_protocol_trials")
     ap.add_argument("--smoke", action="store_true",
                     help="Tiny models (10 trees, depth <= 5) to test the pipeline; writes real files.")
     ap.add_argument("--aggregate_only", action="store_true")
     args = ap.parse_args()
+    if args.tree_method == "exact" and args.device == "cuda":
+        ap.error("--tree_method exact is CPU-only; use --device cpu")
+    if args.their_draws and args.trials != "0":
+        # Every trial would draw the same five configurations, so extra trials would only
+        # re-fit identical work under different seeds.
+        print(f"--their_draws: ignoring --trials {args.trials}, running one trial", flush=True)
+        args.trials = "0"
     if not args.aggregate_only:
         run(args)
     aggregate(args)
