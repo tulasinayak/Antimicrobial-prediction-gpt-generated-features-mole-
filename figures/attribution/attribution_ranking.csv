@@ -1,0 +1,4 @@
+rank_by_gpt_use,row,short,test_pooled,val_pooled,n_gpt_features,gpt_in_top10,gpt_in_top20,gpt_in_top50,gpt_gain_share_pct,mole_gain_share_pct,strain_gain_share_pct,best_gpt_rank,best_gpt_feature,best_gpt_pct_of_total,gpt_used_fraction,rank_by_test
+1,MolE + GPT-4.1-mini,GPT-4.1-mini,0.7683952312268374,0.688224483393189,123,1,1,1,3.1745445024818304,79.7349756018956,17.09047989562255,7,gpt_molecular_weight,1.5011305930359236,1.0,2
+2,MolE + GPT-4o,GPT-4o,0.7625908541908178,0.6857987787228537,266,1,1,1,2.133744829224,80.62463698112272,17.241618189653288,9,gpt_molecular_weight,1.3006728597431223,1.0,3
+3,MolE + GPT-4o-mini,GPT-4o-mini,0.7807710101480155,0.6853843598065273,38,0,0,1,1.3527406483956985,81.5119523097897,17.13530704181461,29,gpt_num_bonds,0.5573925673855231,1.0,1

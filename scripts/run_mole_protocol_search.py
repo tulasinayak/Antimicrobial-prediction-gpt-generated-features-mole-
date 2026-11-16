@@ -51,6 +51,12 @@ ROWS = {
     "mole_plus_gpt-4o": "mole,gpt:gpt-4o",
     "mole_plus_gpt-4.1": "mole,gpt:gpt-4.1",
     "mole_plus_gpt-5.1": "mole,gpt:gpt-5.1",
+    # GPT features on their own, without the MolE embedding, under the same protocol.
+    "gpt_only_gpt-4o-mini": "gpt:gpt-4o-mini",
+    "gpt_only_gpt-4.1-mini": "gpt:gpt-4.1-mini",
+    "gpt_only_gpt-4o": "gpt:gpt-4o",
+    "gpt_only_gpt-4.1": "gpt:gpt-4.1",
+    "gpt_only_gpt-5.1": "gpt:gpt-5.1",
 }
 DEFAULT_ROWS = "mole_only,mole_plus_gpt-5.2,gpt_only_gpt-5.2"
 N_CONFIGS, N_FITS = 5, 5

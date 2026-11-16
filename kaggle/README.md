@@ -9,14 +9,15 @@ its own results folder, so they can be run in any order and in separate sessions
 | `02_mole_tuning_protocol` | MolE under MolE's hyperparameter search, 5 trials | `hist` | GPU | ~35 min |
 | `03_all_methods_published_config` | All nine representations on MolE's hyperparameters | `exact` | none (CPU) | 6-10 h |
 | `04_all_methods_tuning_protocol` | All nine representations under MolE's search, 5 trials | `hist` | GPU | ~5 h |
+| `05_gpt_only_tuning_protocol` | GPT features **alone**, no MolE embedding, under MolE's search | `hist` | GPU | ~75 min |
 
 ## Which pairs are comparable
 
-**01 against 03**, and **02 against 04**. Those share a tree method.
+**01 against 03**, and **02, 04 and 05** together. Those share a tree method.
 
 Folders 01 and 03 use `exact` trees, which XGBoost implements on CPU only, and which is
-what MolE's xgboost 1.6.2 chose at this data size. Folders 02 and 04 use `hist`, because
-CUDA has no `exact`. The difference is not cosmetic: MolE's own configuration scores
+what MolE's xgboost 1.6.2 chose at this data size. Folders 02, 04 and 05 use `hist`,
+because CUDA has no `exact`. The difference is not cosmetic: MolE's own configuration scores
 0.7802 under `exact` and 0.7655 under `hist`. Reproducing the published 0.7798 needs
 `exact`; running 1125 fits in a reasonable time needs the GPU, so `hist`.
 
@@ -56,6 +57,18 @@ too old to know all nine rows.
 Every notebook is resumable. If a session hits its limit, attach the notebook's own
 output (Input panel → Add Input → Notebook Output) and run it again; finished work is
 restored and skipped.
+
+## Why folder 05 exists
+
+Folders 02 and 04 always give the model MolE's 1000-dimensional embedding. Under MolE's
+published configuration that embedding takes 79 to 82% of the total XGBoost gain while the
+GPT block takes 1.35 to 3.18%, so a combined row's score is mostly a statement about MolE.
+Folder 05 removes the embedding and searches the GPT features on their own, which is the
+only way to measure what they contribute by themselves.
+
+`gpt_only_gpt-5.2` has already been run under this exact protocol and scored test
+0.6362 +/- 0.0145, against MolE's 0.7146. The notebook re-runs it as a check that the other
+five rows can be trusted.
 
 ## Reading small differences
 
