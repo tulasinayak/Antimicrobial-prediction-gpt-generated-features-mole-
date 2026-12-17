@@ -1,0 +1,20 @@
+\begin{table}[t]
+\centering
+\caption{Each representation at MolE's published XGBoost configuration (1000 trees, \texttt{max\_depth} 100, \texttt{eta} 0.1, \texttt{subsample} 1.0), evaluated on five scaffold splits: MolE's own split and four further splits of the same 957/120/120 shape. Mean $\pm$ standard deviation over the five splits.}
+\label{tab:common-config}
+\begin{tabular}{lcc}
+\toprule
+Method & Val. PR-AUC & Test PR-AUC \\
+\midrule
+MolE + GPT-4o-mini & $0.6461 \pm 0.0494$ & $0.7563 \pm 0.0305$ \\
+MolE + GPT-4.1-mini & $0.6494 \pm 0.0563$ & $0.7543 \pm 0.0297$ \\
+MolE + GPT-4o & $0.6524 \pm 0.0463$ & $0.7504 \pm 0.0344$ \\
+MolE + GPT-5.2 & $0.6395 \pm 0.0548$ & $0.7491 \pm 0.0393$ \\
+MolE + GPT-4.1 & $0.6376 \pm 0.0779$ & $0.7486 \pm 0.0308$ \\
+MolE & $0.6486 \pm 0.0534$ & $0.7481 \pm 0.0366$ \\
+MolE + RDKit & $0.6473 \pm 0.0394$ & $0.7478 \pm 0.0271$ \\
+MolE + GPT-5.1 & $0.6441 \pm 0.0699$ & $0.7256 \pm 0.0552$ \\
+RDKit descriptors & $0.5923 \pm 0.0612$ & $0.6994 \pm 0.0511$ \\
+\bottomrule
+\end{tabular}
+\end{table}

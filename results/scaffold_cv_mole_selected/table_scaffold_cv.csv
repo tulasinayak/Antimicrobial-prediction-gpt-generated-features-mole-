@@ -1,0 +1,2 @@
+row,n_features,n_compounds,n_pairs,pooled_prauc,pooled_ap,per_strain_ap,fit_minutes
+mole,1040,1197,47880,0.6571891608456814,0.6572114551024079,0.6475547496256666,128.7

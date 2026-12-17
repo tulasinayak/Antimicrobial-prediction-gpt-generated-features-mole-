@@ -1,0 +1,31 @@
+{
+  "features": [
+    "gpt:gpt-4.1-mini"
+  ],
+  "n_features": 163,
+  "xgboost": "3.2.0",
+  "tree_method": "exact",
+  "device": "cpu",
+  "params": {
+    "n_estimators": 1000,
+    "max_depth": 100,
+    "eta": 0.1,
+    "subsample": 1.0,
+    "objective": "binary:logistic"
+  },
+  "fit_minutes": 9.248196629683177,
+  "published_mole_only": {
+    "validation_prauc": 0.7009655554019908,
+    "test_prauc": 0.7797609717204966
+  },
+  "valid": {
+    "prauc_trapz": 0.5741609698720956,
+    "average_precision": 0.5745716532885277,
+    "roc_auc": 0.8387669396996638
+  },
+  "test": {
+    "prauc_trapz": 0.6221628559912532,
+    "average_precision": 0.6223795437811117,
+    "roc_auc": 0.8321237786621972
+  }
+}

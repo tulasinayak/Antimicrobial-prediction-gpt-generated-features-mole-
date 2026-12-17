@@ -1,0 +1,31 @@
+{
+  "features": [
+    "chemdesc"
+  ],
+  "n_features": 138,
+  "xgboost": "3.2.0",
+  "tree_method": "exact",
+  "device": "cpu",
+  "params": {
+    "n_estimators": 1000,
+    "max_depth": 100,
+    "eta": 0.1,
+    "subsample": 1.0,
+    "objective": "binary:logistic"
+  },
+  "fit_minutes": 3.5962064544359844,
+  "published_mole_only": {
+    "validation_prauc": 0.7009655554019908,
+    "test_prauc": 0.7797609717204966
+  },
+  "valid": {
+    "prauc_trapz": 0.6500066201977374,
+    "average_precision": 0.6502635479631408,
+    "roc_auc": 0.8602433156860787
+  },
+  "test": {
+    "prauc_trapz": 0.7013278078556785,
+    "average_precision": 0.7014816095373997,
+    "roc_auc": 0.8652730789387658
+  }
+}

@@ -90,7 +90,8 @@ def stats(frames, scores) -> pd.DataFrame:
             "best_gpt_rank": int(gpt["rank"].min()) if len(gpt) else np.nan,
             "best_gpt_feature": gpt.feature.iloc[0] if len(gpt) else "",
             "best_gpt_pct_of_total": float(gpt.share.iloc[0] * 100) if len(gpt) else np.nan,
-            "gpt_used_fraction": float(len(gpt)) / max(scores.loc[row, "n_features"] - 1040, 1),
+            "n_gpt_used": int((gpt.total_gain > 0).sum()),
+            "gpt_used_fraction": float((gpt.total_gain > 0).mean()) if len(gpt) else np.nan,
         })
     return pd.DataFrame(out)
 

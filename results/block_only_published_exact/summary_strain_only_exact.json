@@ -1,0 +1,17 @@
+{
+  "features": [
+    "strain_only"
+  ],
+  "n_features": 40,
+  "tree_method": "exact",
+  "valid": {
+    "prauc_trapz": 0.2373069078851626,
+    "average_precision": 0.22304333716658875,
+    "roc_auc": 0.5856914536866591
+  },
+  "test": {
+    "prauc_trapz": 0.22409106281721244,
+    "average_precision": 0.2063438729041393,
+    "roc_auc": 0.5899366435068676
+  }
+}

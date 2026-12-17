@@ -1,0 +1,2 @@
+row,n_features,n_compounds,n_pairs,pooled_prauc,pooled_ap,per_strain_ap,fit_minutes
+rdkit,138,1197,47880,0.6289589269089257,0.6289868110973217,0.6187498608620354,29.1

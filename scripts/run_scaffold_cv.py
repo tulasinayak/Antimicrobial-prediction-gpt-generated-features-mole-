@@ -118,13 +118,39 @@ def murcko_scaffolds(ids: list[str]) -> pd.Series:
     return pd.Series(out, name="scaffold")
 
 
-def make_folds(ids: list[str], k: int) -> pd.DataFrame:
-    """Pack scaffold groups largest-first into the currently smallest fold."""
+def make_folds(ids: list[str], k: int, fold_seed: int | None = None,
+               random_folds: bool = False) -> pd.DataFrame:
+    """Pack scaffold groups largest-first into the currently smallest fold.
+
+    fold_seed shuffles the group order before packing instead of sorting largest-first.
+    The default, None, keeps the deterministic packing and needs no seed; a seed exists so
+    the same configuration can be re-evaluated on several *different* partitions, which
+    separates genuine fold-to-fold variance from the luck of one particular assignment.
+    Group integrity is preserved either way: a scaffold never spans folds.
+
+    random_folds ignores scaffolds entirely and splits compounds at random, which is not a
+    valid generalization test. It exists only as a contrast, to measure what the scaffold
+    constraint costs. It requires a seed.
+    """
     scaf = murcko_scaffolds(ids)
+    if random_folds:
+        if fold_seed is None:
+            raise ValueError("--random_folds needs --fold_seed")
+        shuffled = list(ids)
+        np.random.default_rng(fold_seed).shuffle(shuffled)
+        rows = [{"prestwick_ID": cid, "scaffold": scaf[cid], "fold": i % k}
+                for i, cid in enumerate(shuffled)]
+        return pd.DataFrame(rows).sort_values("prestwick_ID").reset_index(drop=True)
+
     groups = (scaf.reset_index().rename(columns={"index": "prestwick_ID"})
               .groupby("scaffold")["prestwick_ID"].apply(list))
-    # deterministic order: largest group first, scaffold string breaks ties
-    order = sorted(groups.items(), key=lambda kv: (-len(kv[1]), kv[0]))
+    if fold_seed is None:
+        # deterministic order: largest group first, scaffold string breaks ties
+        order = sorted(groups.items(), key=lambda kv: (-len(kv[1]), kv[0]))
+    else:
+        order = sorted(groups.items(), key=lambda kv: kv[0])
+        idx = np.random.default_rng(fold_seed).permutation(len(order))
+        order = [order[i] for i in idx]
     folds: list[list[str]] = [[] for _ in range(k)]
     for _, members in order:
         target = min(range(k), key=lambda i: (len(folds[i]), i))
@@ -183,15 +209,24 @@ def run(args) -> None:
         folds = pd.read_csv(folds_path)
         print(f"reusing folds from {folds_path}")
     else:
-        folds = make_folds(ids, args.k)
+        folds = make_folds(ids, args.k, args.fold_seed, args.random_folds)
         folds.to_csv(folds_path, index=False)
-        print(f"wrote {folds_path}")
+        print(f"wrote {folds_path}"
+              + (f" (fold_seed={args.fold_seed}"
+                 f"{', RANDOM, not scaffold-grouped' if args.random_folds else ''})"
+                 if args.fold_seed is not None else ""))
     summary = folds.groupby("fold").agg(compounds=("prestwick_ID", "size"),
                                         scaffolds=("scaffold", "nunique"))
     print(summary.to_string())
-    assert folds.groupby("scaffold").fold.nunique().max() == 1, "a scaffold spans folds"
-    print(f"{len(folds)} compounds, {folds.scaffold.nunique()} scaffolds, "
-          f"no scaffold spans folds\n")
+    if args.random_folds:
+        spanning = int((folds.groupby("scaffold").fold.nunique() > 1).sum())
+        print(f"{len(folds)} compounds, {folds.scaffold.nunique()} scaffolds, "
+              f"{spanning} of them span folds -- RANDOM split, NOT a generalization test, "
+              f"for contrast only\n")
+    else:
+        assert folds.groupby("scaffold").fold.nunique().max() == 1, "a scaffold spans folds"
+        print(f"{len(folds)} compounds, {folds.scaffold.nunique()} scaffolds, "
+              f"no scaffold spans folds\n")
     if args.folds_only:
         return
 
@@ -240,6 +275,16 @@ def run(args) -> None:
             print(f"  fold {k}: train {tr.prestwick_ID.nunique()} / test "
                   f"{te.prestwick_ID.nunique()} compounds, fold PR-AUC {prauc:.4f} "
                   f"({minutes:.1f} min)", flush=True)
+
+            # Per-fold feature importance. The paper's claim is about whether the model
+            # uses the GPT features, so that quantity needs a spread across folds just as
+            # the score does. Costs nothing: the model is already fitted.
+            imp_dir = os.path.join(args.output_dir, "importance")
+            os.makedirs(imp_dir, exist_ok=True)
+            gain = model.get_booster().get_score(importance_type="total_gain")
+            (pd.DataFrame({"feature": list(gain), "total_gain": list(gain.values())})
+             .sort_values("total_gain", ascending=False)
+             .to_csv(os.path.join(imp_dir, f"{row}_fold{k}.csv"), index=False))
 
             piece = pd.DataFrame({"prestwick_ID": te.prestwick_ID.values,
                                   "taxa_name": te.taxa_name.values,
@@ -349,6 +394,14 @@ def main() -> int:
     ap.add_argument("--draws", type=int, default=2000)
     ap.add_argument("--reference", default="mole,rdkit")
     ap.add_argument("--output_dir", default="results_scaffold_cv")
+    ap.add_argument("--fold_seed", type=int, default=None,
+                    help="Shuffle the scaffold groups before packing, so the same "
+                         "configuration can be scored on several different partitions. "
+                         "Default None keeps the deterministic largest-first packing.")
+    ap.add_argument("--random_folds", action="store_true",
+                    help="Split compounds at random, ignoring scaffolds. Not a valid "
+                         "generalization test; a contrast that measures what the scaffold "
+                         "constraint costs. Needs --fold_seed.")
     ap.add_argument("--folds_only", action="store_true")
     ap.add_argument("--aggregate_only", action="store_true")
     args = ap.parse_args()

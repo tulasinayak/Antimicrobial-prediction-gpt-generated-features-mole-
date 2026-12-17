@@ -1,0 +1,2 @@
+row,n_configs,best_depth,best_trees,best_eta,valid,test,test_by_strain,best_test_in_grid,edge
+rdkit_only,24,10,300,0.1,0.6716819574601967,0.6746687058839435,0.6790879547938491,0.7118629469750121,eta

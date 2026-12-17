@@ -1,0 +1,2 @@
+row,split_id,n_estimators,max_depth,eta,subsample,fit_minutes,n_train,n_valid,n_test,valid_prauc,valid_ap,test_prauc,test_ap
+mole_plus_gpt-5.2,original,1000,80,0.1,1.0,36.09,957,120,120,0.6836454688455875,0.683862672057694,0.757947586321539,0.7580572975782454

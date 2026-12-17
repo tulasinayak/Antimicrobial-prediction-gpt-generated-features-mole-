@@ -1,0 +1,2 @@
+row,n_configs,best_depth,best_trees,best_eta,valid,test,test_by_strain,best_test_in_grid,edge
+mole_only,24,100,1000,0.1,0.7020811721240533,0.7802476927958255,0.7934035627751223,0.8029638020338192,"n_estimators,eta"
