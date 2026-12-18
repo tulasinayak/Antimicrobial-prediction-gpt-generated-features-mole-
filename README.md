@@ -1,5 +1,5 @@
 # GPT + MolE: LLM-Generated Molecular Features for Antimicrobial Activity Prediction
-
+## Paper title: "Auditing GPT-Generated Molecular Features for Antimicrobial Prediction"
 This repository investigates whether GPT-generated molecular feature vectors can improve
 antimicrobial activity prediction when combined with learned embeddings (MolE) and
 traditional RDKit descriptors.
